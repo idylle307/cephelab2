@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CepheLAB — Enerji Performansı Odaklı Cephe Tasarım Aracı (v3)</title>
+<style>
+  :root{
+    --bg:#f3f6f9;
+    --ink:#0b2d45;
+    --accent:#0c3b5a;
+    --muted:#6b8799;
+    --warn:#f28b4a;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Segoe UI,system-ui,-apple-system,Arial,sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid #e5eef5;background:var(--card)}
+  header h1{font-size:20px;margin:0}
+  .container{display:grid;grid-template-columns:320px 1fr 380px;gap:20px;padding:20px;max-width:1400px;margin:0 auto}
+  .panel{background:var(--card);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:18px}
+  .panel h2{margin:0 0 12px 0;padding:10px 12px;border:2px solid var(--accent);border-radius:8px;text-align:center;font-size:16px;letter-spacing:.3px}
+  .control{margin:14px 0 10px 0}
+  .control label{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px;font-size:14px}
+  .control .val{color:var(--accent);font-weight:700}
+  input[type=range]{width:100%}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+  #stageWrap{display:flex;justify-content:center;align-items:center;background:linear-gradient(#dfe9f2,#f7fbff);border-radius:10px;border:1px solid #e3edf5;min-height:640px}
+  #stage{width:100%;height:620px;max-width:600px}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .kpi div{background:#f6f9fc;border:1px solid #e6eef6;border-radius:8px;padding:10px 12px}
+  .kpi .big{grid-column:1 / -1;text-align:right;font-size:18px;font-weight:800}
+  .table{margin-top:12px;border-top:1px solid #e6eef6}
+  .table .rowline{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:8px 0;border-bottom:1px dashed #e6eef6}
+  .table .rowline b{white-space:nowrap}
+  .legend{display:flex;justify-content:center;gap:16px;margin-top:6px;font-size:12px;color:#365}
+  .dot{width:10px;height:10px;border-radius:50% ;display:inline-block;margin-right:6px;vertical-align:middle}
+  .d1{background:var(--accent)} .d2{background:var(--warn)}
+  .foot{font-size:12px;color:#516b7a;margin-top:12px;line-height:1.4}
+  @media (max-width:1100px){.container{grid-template-columns:1fr} #stage{max-width:520px}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+    <rect x="2" y="2" width="20" height="20" rx="3" ry="3" stroke="#0b2d45" stroke-width="2"/>
+    <path d="M3 12h18M12 3v18" stroke="#0b2d45" stroke-width="2"/>
+  </svg>
+  <h1>CepheLAB · Enerji Performansı Odaklı Cephe Tasarım Aracı</h1>
+</header>
+
+<div class="container">
+  <aside class="panel">
+    <h2>CEPHE TASARIM PARAMETRELERİ</h2>
+
+    <div class="control">
+      <label>Konum <span class="val">İstanbul | Kadıköy</span></label>
+      <div class="hint">Hesaplar bu konuma göre örneklenmiştir</div>
+    </div>
+
+    <div class="control">
+      <label>Yön <span class="val" id="yonTxt">Güney</span></label>
+      <input id="yon" type="range" min="0" max="3" step="1" value="1">
+      <div class="row hint"><div>Kuzey</div><div style="text-align:right">Batı</div></div>
+    </div>
+
+    <div class="control">
+      <label>Kat sayısı <span class="val"><span id="katV">8</span></span></label>
+      <input id="kat" type="range" min="6" max="15" value="8">
+    </div>
+
+    <div class="control">
+      <label>Bina genişliği <span class="val"><span id="genV">12</span> m</span></label>
+      <input id="gen" type="range" min="8" max="15" value="12">
+    </div>
+
+    <div class="control">
+      <label>Kattaki pencere sayısı <span class="val"><span id="penSayV">6</span></span></label>
+      <input id="penSay" type="range" min="2" max="8" value="6">
+    </div>
+
+    <div class="control">
+      <label>Pencere yüksekliği <span class="val"><span id="penYukV">1.6</span> m</span></label>
+      <input id="penYuk" type="range" min="1.0" max="2.0" step="0.2" value="1.6">
+    </div>
+
+    <div class="control">
+      <label>Parapet yüksekliği <span class="val"><span id="parV">1.0</span> m</span></label>
+      <input id="par" type="range" min="0.0" max="1.1" step="0.1" value="1.0">
+    </div>
+
+    <div class="hint">Kat sayısı artsa bile bina, çerçevenin içinde kalacak şekilde ölçekleniyor.</div>
+  </aside>
+
+  <section class="panel">
+    <h2>CEPHE GÖRSELİ</h2>
+    <div id="stageWrap">
+      <svg id="stage" viewBox="0 0 600 620" xmlns="http://www.w3.org/2000/svg" aria-label="Cephe ön görünüşü"></svg>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>ENERJİ PERFORMANSI</h2>
+
+    <svg id="pie" width="240" height="240" viewBox="0 0 240 240" style="display:block;margin:6px auto">
+      <circle cx="120" cy="120" r="100" fill="#eef5fb"/>
+      <g id="slices"></g>
+      <circle cx="120" cy="120" r="60" fill="white"/>
+      <text id="pieCenter" x="120" y="125" text-anchor="middle" font-size="18" fill="#0b2d45" font-weight="700">87% / 13%</text>
+    </svg>
+    <div class="legend">
+      <div><span class="dot d1"></span>Isıtma</div>
+      <div><span class="dot d2"></span>Soğutma</div>
+    </div>
+
+    <div class="kpi">
+      <div><b>Isıtma Enerjisi</b><br><span id="isitmaMod">2895</span> kWh/modül.yıl</div>
+      <div><b>Soğutma Enerjisi</b><br><span id="sogutmaMod">435</span> kWh/modül.yıl</div>
+      <div class="big">Toplam <span id="toplamMod">3330</span> kWh/modül.yıl</div>
+    </div>
+
+    <div class="table">
+      <div class="rowline"><b>m² başına Isıtma</b><span></span><span id="isitmaM2">28.95</span> kWh/m².yıl</div>
+      <div class="rowline"><b>m² başına Soğutma</b><span></span><span id="sogutmaM2">4.35</span> kWh/m².yıl</div>
+      <div class="rowline"><b>m² başına Toplam</b><span></span><span id="toplamM2">33.30</span> kWh/m².yıl</div>
+    </div>
+
+    <div class="foot">
+      Hesap mantığı konsept amaçlıdır. TS 825 sınır U değerleri kabul edilmiştir. Yalnızca sokağa bakan ön cephe değerlendirilir,
+      yan ve arka cephelerde saydamlık oranı yüzde 20 alınmıştır. Komşu mesafesi 6 m, sokak genişliği 10 m olarak örneklenir.
+    </div>
+  </aside>
+</div>
+
+<script>
+  const els = {
+    yon: document.getElementById('yon'),
+    kat: document.getElementById('kat'),
+    gen: document.getElementById('gen'),
+    penSay: document.getElementById('penSay'),
+    penYuk: document.getElementById('penYuk'),
+    par: document.getElementById('par'),
+    yonTxt: document.getElementById('yonTxt'),
+    katV: document.getElementById('katV'),
+    genV: document.getElementById('genV'),
+    penSayV: document.getElementById('penSayV'),
+    penYukV: document.getElementById('penYukV'),
+    parV: document.getElementById('parV'),
+    stage: document.getElementById('stage'),
+    slices: document.getElementById('slices'),
+    pieCenter: document.getElementById('pieCenter'),
+    isitmaMod: document.getElementById('isitmaMod'),
+    sogutmaMod: document.getElementById('sogutmaMod'),
+    toplamMod: document.getElementById('toplamMod'),
+    isitmaM2: document.getElementById('isitmaM2'),
+    sogutmaM2: document.getElementById('sogutmaM2'),
+    toplamM2: document.getElementById('toplamM2')
+  };
+
+  const yonAd = ['Kuzey','Güney','Doğu','Batı'];
+  const round = (x, n=2)=>Number(x.toFixed(n));
+  const clamp = (v,min,max)=>Math.max(min, Math.min(max,v));
+
+  updateUI();
+  ['yon','kat','gen','penSay','penYuk','par'].forEach(id => els[id].addEventListener('input', updateUI));
+
+  function updateUI(){
+    const kat = Number(els.kat.value);
+    const gen = Number(els.gen.value);
+    const penSay = Number(els.penSay.value);
+    const penYuk = Number(els.penYuk.value);
+    const par = Number(els.par.value);
+    const yon = Number(els.yon.value);
+
+    els.katV.textContent = kat;
+    els.genV.textContent = gen;
+    els.penSayV.textContent = penSay;
+    els.penYukV.textContent = penYuk.toFixed(1);
+    els.parV.textContent = par.toFixed(1);
+    els.yonTxt.textContent = yonAd[yon];
+
+    drawFacade({kat, gen, penSay, penYuk, par});
+    const energy = computeEnergy({kat, gen, penSay, penYuk, par, yon});
+    renderEnergy(energy);
+  }
+
+  function drawFacade({kat, gen, penSay, penYuk, par}){
+    const svg = els.stage;
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const W = 600, H = 620;
+    const groundY = 540;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    svg.appendChild(rect(0,0,W,H,'#e7eef6'));
+    svg.appendChild(rect(0,groundY,W,H-groundY,'#c6d3df'));
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+    const bodyWRaw = clamp(100 + (gen-8)*40, 260, 520);
+    const bodyXRaw = (W - bodyWRaw)/2;
+
+    let bodyHRaw = 500 + (kat - 8) * 30;
+    bodyHRaw = clamp(bodyHRaw, 380, 800);
+
+    const maxBodyH = 480;
+    let scale = 1;
+    if(bodyHRaw > maxBodyH){
+      scale = maxBodyH / bodyHRaw;
+    }
+
+    const bodyW = bodyWRaw;
+    const bodyH = bodyHRaw;
+
+    const bodyYRaw = groundY - bodyHRaw;
+    const bottomAfterScale = (bodyYRaw + bodyHRaw) * scale;
+    const translateY = groundY - bottomAfterScale;
+
+    g.appendChild(rect(bodyXRaw, bodyYRaw, bodyW, bodyH, '#e0d8cf', 8, '#b6b0a8'));
+
+    const groundH = 90;
+    g.appendChild(rect(bodyXRaw, bodyYRaw + bodyH - groundH, bodyW, groundH, '#423b37'));
+
+    const doorW = bodyW*0.22;
+    const doorH = groundH*0.85;
+    const doorX = bodyXRaw + bodyW/2 - doorW/2;
+    const doorY = bodyYRaw + bodyH - groundH + (groundH - doorH)/2;
+    g.appendChild(rect(doorX, doorY, doorW, doorH, '#b98e54'));
+    g.appendChild(rect(doorX+8, doorY+8, doorW-16, doorH-16, '#2c2c2c'));
+    g.appendChild(rect(doorX - doorW*0.8, doorY, doorW*0.7, doorH, '#2c2c2c'));
+    g.appendChild(rect(doorX + doorW*1.1, doorY, doorW*0.7, doorH, '#2c2c2c'));
+
+    const storyClear = (bodyH - groundH - 20) / (kat-1);
+    const bayPadding = 12;
+    const bayW = (bodyW - (bayPadding*(penSay+1))) / penSay;
+    const winH = clamp( penYuk / 3.0 * storyClear , storyClear*0.45, storyClear*0.95);
+    const sill = clamp( par / 1.1 * (storyClear*0.55), 0, storyClear*0.7 );
+
+    for(let i=0;i<kat-1;i++){
+      const baseY = bodyYRaw + 10 + i*storyClear;
+      for(let j=0;j<penSay;j++){
+        const x = bodyXRaw + bayPadding + j*(bayW+bayPadding);
+        const y = baseY + (storyClear - winH) - sill;
+        g.appendChild(rect(x, y, bayW, winH, '#b6afa6'));
+        g.appendChild(rect(x+6, y+6, bayW-12, winH-12, '#2a2f35'));
+        g.appendChild(rect(x+6, y+6, (bayW-12), (winH-12)*0.18, '#3f4852', 0, null, .35));
+      }
+    }
+
+    g.appendChild(rect(bodyXRaw-8, bodyYRaw-12, bodyW+16, 16, '#bdb7af'));
+
+    g.setAttribute('transform', `translate(0, ${translateY}) scale(${scale})`);
+    svg.appendChild(g);
+  }
+
+  function rect(x,y,w,h,fill,rx=4,stroke='#d3cbc4',opacity=1){
+    const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',x); r.setAttribute('y',y); r.setAttribute('width',w); r.setAttribute('height',h);
+    r.setAttribute('fill',fill); r.setAttribute('rx',rx); r.setAttribute('opacity',opacity);
+    if(stroke){ r.setAttribute('stroke',stroke); r.setAttribute('stroke-width','1'); }
+    return r;
+  }
+
+  function computeEnergy({kat, gen, penSay, penYuk, par, yon}){
+    let heat = 2895, cool = 435;
+    const yonHeat = [1.10, 0.95, 1.00, 1.00];
+    const yonCool = [0.90, 1.05, 1.05, 1.10];
+    heat *= yonHeat[yon]; cool *= yonCool[yon];
+    const refPenSay = 6;
+    heat *= 1 + (penSay - refPenSay) * 0.01;
+    cool *= 1 + (penSay - refPenSay) * 0.02;
+    heat *= 1 + (penYuk - 1.6) * 0.06;
+    cool *= 1 + (penYuk - 1.6) * 0.10;
+    heat *= 1 - (par - 1.0) * 0.04;
+    cool *= 1 - (par - 1.0) * 0.08;
+    heat *= 1 + (kat - 8) * 0.005;
+    cool *= 1 + (kat - 8) * 0.003;
+    heat *= 1 + (gen - 12) * 0.004;
+    cool *= 1 + (gen - 12) * 0.004;
+
+    const total = heat + cool;
+    const perM2 = { heat: heat/100, cool: cool/100, total: total/100 };
+    return {
+      heat: round(heat,0), cool: round(cool,0), total: round(total,0),
+      perM2: { heat: round(perM2.heat,2), cool: round(perM2.cool,2), total: round(perM2.total,2) }
+    };
+  }
+
+  function renderEnergy(e){
+    els.isitmaMod.textContent = e.heat;
+    els.sogutmaMod.textContent = e.cool;
+    els.toplamMod.textContent = e.total;
+    els.isitmaM2.textContent = e.perM2.heat.toFixed(2);
+    els.sogutmaM2.textContent = e.perM2.cool.toFixed(2);
+    els.toplamM2.textContent = e.perM2.total.toFixed(2);
+
+    const total = e.heat + e.cool;
+    drawDonut([e.heat/total, e.cool/total], ['#0c3b5a','#f28b4a']);
+    els.pieCenter.textContent = Math.round(e.heat/total*100) + '% / ' + Math.round(e.cool/total*100) + '%';
+  }
+
+  function drawDonut(parts, colors){
+    const g = els.slices;
+    while(g.firstChild) g.removeChild(g.firstChild);
+    const cx=120, cy=120, r=100;
+    let start = -Math.PI/2;
+    parts.forEach((p,i)=>{
+      const ang = p * Math.PI*2, end = start+ang, large = ang>Math.PI?1:0;
+      const x1 = cx + r*Math.cos(start), y1 = cy + r*Math.sin(start);
+      const x2 = cx + r*Math.cos(end),   y2 = cy + r*Math.sin(end);
+      const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d', `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`);
+      path.setAttribute('fill', colors[i]); path.setAttribute('opacity','0.95');
+      g.appendChild(path); start = end;
+    });
+  }
+</script>
+</body>
+</html>
